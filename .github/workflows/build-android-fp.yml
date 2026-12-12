@@ -40,7 +40,7 @@ jobs:
               f = int(n * 2.25); bg = Image.new("RGB", (f, f), (7, 8, 13)); k = int(f * 0.62)
               bg.paste(im.resize((k, k), Image.LANCZOS), ((f - k) // 2, (f - k) // 2)); bg.save(base + "ic_launcher_foreground.png")
           b = "android/app/src/main/res/values/ic_launcher_background.xml"
-          open(b, "w").write(re.sub(r"#[0-9A-Fa-f]{6}", "#07080D", open(b).read()))
+          x = open(b).read(); open(b, "w").write(re.sub(r"#[0-9A-Fa-f]{6}", "#07080D", x))
           PY
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
