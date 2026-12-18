@@ -218,7 +218,7 @@ function fxPip(price){if(price<10)return 0.0001;if(price<50)return 0.001;if(pric
 function calc(ins,v){
   const pip=ins.pip||fxPip(v.price), rate=ins.conv==="self"?v.price:v.rate;
   const usd=x=>ins.conv==="none"?x:(ins.conv==="mul"?x*rate:x/rate);
-  const margin=ins.oil?500:usd(v.cs*v.lot*v.price/v.lev);   // oil: fixed margin, as in the original program
+  const margin=usd(v.cs*v.lot*v.price/v.lev);   // oil now uses leverage like metals: 1 lot = 1000 barrels
   const soLevel=margin*v.so/100, eqSO=v.equity-soLevel;
   const pipValue=usd(v.lot*pip*v.cs), dist=eqSO/pipValue*pip;
   return{pip,margin,soLevel,eqSO,pipValue,pips:eqSO/pipValue,buyLiq:v.price-dist,sellLiq:v.price+dist,
@@ -296,7 +296,6 @@ function render(){
   const needRate=ins.conv==="mul"||ins.conv==="div";
   $("rateBox").classList.toggle("hide",!needRate);
   if(needRate){$("rateLabel").textContent=t.rateOf(ins.rateSym);$("rate").placeholder=ins.rateSym.endsWith("JPY")?"150.00":"1.2700"}
-  $("levBox").classList.toggle("hide",!!ins.oil);
   const c=$("contract");c.disabled=!!ins.fixedCs;
   if(ins.fixedCs||!c.value)c.value=ins.cs;
   $("contractHint").textContent=ins.fixedCs?t.fixed:t.editable;
