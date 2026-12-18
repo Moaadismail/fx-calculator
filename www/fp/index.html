@@ -84,6 +84,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .it:hover,.it:focus-visible{background:var(--bg2)}
 .it.on{background:var(--green);color:#141a05}.it.on span{color:#141a05}
 .f small{font-size:11px;color:var(--muted);margin-top:5px}
+#rateHint{color:var(--green);cursor:pointer}
 .hide{display:none!important}
 /* results */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
@@ -104,6 +105,28 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .empty{color:var(--muted);text-align:center;font-size:13.5px;padding:18px 6px}
 .btn{width:100%;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
 footer{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;line-height:1.7}
+
+/* ===== Lead gate ===== */
+.gate{position:fixed;inset:0;z-index:100;background:rgba(5,6,10,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.gate.hide{display:none}
+.gate .box{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--green);border-radius:22px;padding:20px 18px;box-shadow:0 24px 60px #000c}
+.gate .gbrand{display:flex;align-items:center;gap:10px;justify-content:center;direction:ltr;margin-bottom:6px}.gate .gbrand img{width:40px;height:40px;border-radius:50%}.gate .gbrand span{font-size:19px;font-weight:800}.gate .gbrand b{color:var(--green)}
+.gate h2{margin:6px 0 4px;text-align:center;font-size:22px}
+.gate .gsub{margin:0 0 16px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
+.gate .f{margin-bottom:12px}
+.gate .ph{display:grid;grid-template-columns:1fr;gap:8px}
+
+.gate .bal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gate .bal button{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 6px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.gate .bal button.on{background:var(--green);border-color:var(--green);color:#141a05}
+.gate .ok{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.7;color:var(--muted);margin:4px 0 14px;cursor:pointer}
+.gate .ok input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.gate .err{color:var(--red);font-size:12.5px;min-height:18px;margin:-4px 0 8px;text-align:center}
+.gate .go{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;color:#141a05;background:linear-gradient(135deg,#F3D08A,#C9952F);font-family:inherit}
+.gate .go:disabled{opacity:.6}
+.gate .gnote{text-align:center;font-size:11px;color:var(--muted);margin-top:12px;line-height:1.7}
+.gate .glang{display:block;margin:0 auto 4px;background:transparent;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer}
+body.locked{overflow:hidden}
 </style>
 </head>
 <body>
@@ -129,7 +152,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;line-
       <div class="f"><label data-t="lot"></label><input id="lot" inputmode="decimal" placeholder="0.10"></div>
       <div class="f"><label data-t="equity"></label><input id="equity" inputmode="decimal" placeholder="1000"></div>
       <div class="f"><label data-t="contract"></label><input id="contract" inputmode="decimal"><small id="contractHint"></small></div>
-      <div class="f" id="rateBox"><label id="rateLabel"></label><input id="rate" inputmode="decimal"></div>
+      <div class="f" id="rateBox"><label id="rateLabel"></label><input id="rate" inputmode="decimal"><small id="rateHint"></small></div>
       <div class="f"><label data-t="close"></label><input id="close" inputmode="decimal" placeholder="—"></div>
       <div class="f" id="levBox"><label data-t="leverage"></label><select id="lev"></select></div>
       <div class="f"><label data-t="stopout"></label><select id="so"></select></div>
@@ -142,6 +165,27 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;line-
   <footer data-t="note"></footer>
 </div>
 
+
+<div class="gate hide" id="gate" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="box">
+    <button class="glang" id="gLang" type="button">EN</button>
+    <div class="gbrand"><img src="icon.svg" alt=""><span>Forex<b>Pips</b></span></div>
+    <h2 id="gT" data-t="gTitle"></h2>
+    <p class="gsub" data-t="gSub"></p>
+    <form id="gForm" novalidate>
+      <div class="f"><label for="gName" data-t="gName"></label><input id="gName" autocomplete="name" maxlength="80" style="direction:auto;text-align:start"></div>
+      <div class="f"><label for="gNum" data-t="gPhone"></label>
+        <div class="ph"><select id="gCc" aria-label="Country code"></select><input id="gNum" inputmode="tel" autocomplete="tel-national" maxlength="16" placeholder="5XXXXXXXX"></div>
+        <input id="gOther" class="hide" inputmode="tel" maxlength="6" placeholder="+44" style="margin-top:8px" aria-label="Country code">
+      </div>
+      <div class="f"><label data-t="gBal"></label><div class="bal" id="gBal"></div></div>
+      <label class="ok"><input type="checkbox" id="gOk"><span data-t="gConsent"></span></label>
+      <div class="err" id="gErr" aria-live="polite"></div>
+      <button class="go" id="gGo" type="submit" data-t="gBtn"></button>
+    </form>
+    <p class="gnote" data-t="note"></p>
+  </div>
+</div>
 <script>
 {
 // ===== Instruments =====
@@ -175,7 +219,7 @@ function fxPip(price){if(price<10)return 0.0001;if(price<50)return 0.001;if(pric
 function calc(ins,v){
   const pip=ins.pip||fxPip(v.price), rate=ins.conv==="self"?v.price:v.rate;
   const usd=x=>ins.conv==="none"?x:(ins.conv==="mul"?x*rate:x/rate);
-  const margin=ins.oil?500:usd(v.cs*v.lot*v.price/v.lev);   // oil: fixed margin, as in the original program
+  const margin=usd(v.cs*v.lot*v.price/v.lev);   // oil now uses leverage like metals: 1 lot = 1000 barrels
   const soLevel=margin*v.so/100, eqSO=v.equity-soLevel;
   const pipValue=usd(v.lot*pip*v.cs), dist=eqSO/pipValue*pip;
   return{pip,margin,soLevel,eqSO,pipValue,pips:eqSO/pipValue,buyLiq:v.price-dist,sellLiq:v.price+dist,
@@ -199,7 +243,13 @@ const L={
   eqSO:"الرصيد المتاح قبل الإغلاق",eqSOD:"الرصيد ناقص مستوى Stop Out",
   plTitle:"الربح / الخسارة عند سعر الإغلاق",buy:"شراء",sell:"بيع",side:"نوع الصفقة",sideBuy:"شراء (Buy)",sideSell:"بيع (Sell)",
   liq:"سعر التصفية",liqBuyD:"صفقة الشراء تُغلق إذا نزل السعر لهنا",liqSellD:"صفقة البيع تُغلق إذا طلع السعر لهنا",plBuy:"ربح / خسارة صفقة الشراء",plSell:"ربح / خسارة صفقة البيع",reset:"مسح الحقول",
-  note:"النتائج تقديرية وقد تختلف حسب شروط الحساب. التداول بالرافعة المالية ينطوي على مخاطر عالية."},
+  note:"النتائج تقديرية وقد تختلف حسب شروط الحساب. التداول بالرافعة المالية ينطوي على مخاطر عالية.",
+  rAuto:x=>"سعر تلقائي · آخر تحديث "+x,rLoading:"جاري جلب السعر…",rFail:"تعذّر جلب السعر، أدخله يدوياً",rManual:"سعر يدوي · اضغط هنا للرجوع للتلقائي",
+  gTitle:"افتح الحاسبة مجاناً",gSub:"سجّل مرة وحدة وبتنفتح لك الحاسبة فوراً: الهامش، قيمة النقطة، وسعر التصفية.",
+  gName:"الاسم الكامل",gPhone:"رقم الهاتف",gBal:"كم رصيد حساب التداول تبعك؟",gPick:"اختر الدولة",gOther:"دولة أخرى",
+  gConsent:"أوافق على أن تتواصل معي ForexPips عبر الهاتف أو واتساب بخصوص الحاسبة وخدمات التداول، وأقرّ أن عمري 18 سنة أو أكثر. بتقدر تطلب حذف بياناتك بأي وقت برسالة على إنستاجرام @forexpips330.",
+  gBtn:"افتح الحاسبة",gSending:"لحظة…",
+  eName:"اكتب اسمك",eCc:"اختر رمز الدولة",ePhone:"رقم الهاتف غير صحيح",eBal:"اختر فئة الرصيد",eOk:"لازم توافق على التواصل لتفتح الحاسبة"},
  en:{subtitle:"<b>ForexPips</b> calculator: margin, pip value and liquidation price",
   ctaT:"Follow us on Instagram",ctaD:"@forexpips330 · daily trading news and lessons",instrument:"Symbol",asset:"Instrument",
   cats:{fx:"Currencies",metals:"Metals",idx:"Indices",oil:"Oil"},count:n=>n+" instruments",
@@ -215,7 +265,13 @@ const L={
   eqSO:"Equity before stop out",eqSOD:"Equity minus the stop-out level",
   plTitle:"Profit / loss at closing price",buy:"Buy",sell:"Sell",side:"Trade direction",sideBuy:"Buy",sideSell:"Sell",
   liq:"Liquidation price",liqBuyD:"Your buy closes if price falls to this",liqSellD:"Your sell closes if price rises to this",plBuy:"Buy profit / loss",plSell:"Sell profit / loss",reset:"Clear fields",
-  note:"Results are estimates and may differ by account terms. Leveraged trading carries a high level of risk."}
+  note:"Results are estimates and may differ by account terms. Leveraged trading carries a high level of risk.",
+  rAuto:x=>"Live rate · updated "+x,rLoading:"Fetching rate…",rFail:"Could not fetch the rate, enter it manually",rManual:"Manual rate · tap to use the live rate",
+  gTitle:"Unlock the calculator for free",gSub:"Sign up once and the calculator opens right away: margin, pip value and liquidation price.",
+  gName:"Full name",gPhone:"Phone number",gBal:"What is your trading account balance?",gPick:"Country",gOther:"Other country",
+  gConsent:"I agree that ForexPips may contact me by phone or WhatsApp about the calculator and trading services, and I confirm I am 18 or older. You can ask us to delete your data at any time by messaging @forexpips330 on Instagram.",
+  gBtn:"Open the calculator",gSending:"One moment…",
+  eName:"Enter your name",eCc:"Choose a country code",ePhone:"Invalid phone number",eBal:"Choose a balance range",eOk:"You need to agree to be contacted to open the calculator"}
 };
 const LEVS=[100,200,300,400,500,1000,2000,3000],SOS=[0,10,20,30,40,50];
 const $=id=>document.getElementById(id);
@@ -235,6 +291,7 @@ function render(){
   document.querySelectorAll("[data-t]").forEach(e=>{const v=t[e.dataset.t];if(e.dataset.t==="subtitle")e.innerHTML=v;else e.textContent=v});
   $("pSym").textContent=ins.sym;$("pDesc").textContent=ins.name?ins.name[S.lang]:"";$("pCat").textContent=t.cats[ins.cat];
   renderPanel();
+  if(!$("gate").classList.contains("hide"))renderGate();
   $("lev").innerHTML=LEVS.map(l=>`<option value="${l}" ${l===S.lev?"selected":""}>1:${l}</option>`).join("");
   $("side").innerHTML=`<option value="buy" ${S.side==="buy"?"selected":""}>${t.sideBuy}</option><option value="sell" ${S.side==="sell"?"selected":""}>${t.sideSell}</option>`;
   $("side").className=S.side;
@@ -242,11 +299,10 @@ function render(){
   const needRate=ins.conv==="mul"||ins.conv==="div";
   $("rateBox").classList.toggle("hide",!needRate);
   if(needRate){$("rateLabel").textContent=t.rateOf(ins.rateSym);$("rate").placeholder=ins.rateSym.endsWith("JPY")?"150.00":"1.2700"}
-  $("levBox").classList.toggle("hide",!!ins.oil);
   const c=$("contract");c.disabled=!!ins.fixedCs;
   if(ins.fixedCs||!c.value)c.value=ins.cs;
   $("contractHint").textContent=ins.fixedCs?t.fixed:t.editable;
-  compute();
+  if(typeof applyRate==="function")applyRate();else compute();
 }
 function compute(){
   const t=L[S.lang],ins=ALL[S.sym];
@@ -272,7 +328,7 @@ function compute(){
    ${hasClose?`<p class="label" style="margin-top:14px">${t.plTitle}</p>
      <div class="big pl1"><span>${isBuy?t.plBuy:t.plSell}</span><strong class="${pl>=0?"pos":"neg"}">${money(pl)}</strong></div>`:""}`;
 }
-function pick(sym){if(sym!==S.sym){S.sym=sym;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
+function pick(sym){if(sym!==S.sym){S.sym=sym;rateAuto=true;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
 let openGrp=null;
 function renderPanel(){const t=L[S.lang];
   $("panel").innerHTML=CATS.map(c=>`<div class="grp ${openGrp===c.id?"open":""}" data-c="${c.id}">
@@ -289,11 +345,87 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel()});
 $("lev").onchange=e=>{S.lev=+e.target.value;compute()};
 $("so").onchange=e=>{S.so=+e.target.value;compute()};
 $("side").onchange=e=>{S.side=e.target.value==="sell"?"sell":"buy";$("side").className=S.side;compute()};
+
+
+// ===== Live conversion rates (quote currency -> USD), no user input needed =====
+let RATES=store.get("fpRates")||null, rateAuto=true, rateState="loading";
+const SRC=[
+  ["https://api.coinbase.com/v2/exchange-rates?currency=USD",j=>j&&j.data&&j.data.rates],
+  ["https://open.er-api.com/v6/latest/USD",j=>j&&j.rates]];
+async function loadRates(){
+  for(const[u,pick]of SRC){
+    try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;const R=pick(await r.json());
+      if(R&&+R.EUR>0&&+R.GBP>0&&+R.JPY>0){const o={};["EUR","GBP","JPY","CHF","CAD","AUD","NZD"].forEach(k=>o[k]=+R[k]);
+        RATES={r:o,at:Date.now()};store.set("fpRates",RATES);rateState="ok";applyRate();return}}catch(e){}
+  }
+  rateState=RATES?"ok":"fail";applyRate();
+}
+function liveRate(sym){if(!RATES||!sym)return NaN;const[a,b]=sym.split("/"),R=RATES.r;
+  if(b==="USD")return R[a]>0?1/R[a]:NaN; if(a==="USD")return R[b]>0?R[b]:NaN; return NaN}
+function applyRate(){
+  const t=L[S.lang],ins=ALL[S.sym],need=ins.conv==="mul"||ins.conv==="div",h=$("rateHint");
+  if(!need){h.textContent="";return}
+  if(rateAuto){const v=liveRate(ins.rateSym);
+    if(isFinite(v)){$("rate").value=v.toFixed(ins.rateSym.endsWith("JPY")?3:5);
+      h.textContent=t.rAuto(new Date(RATES.at).toLocaleTimeString(S.lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"}))}
+    else h.textContent=rateState==="fail"?t.rFail:t.rLoading;
+  }else h.textContent=t.rManual;
+  compute();
+}
+$("rate").addEventListener("input",()=>{rateAuto=false;$("rateHint").textContent=L[S.lang].rManual});
+$("rateHint").onclick=()=>{if(!rateAuto){rateAuto=true;applyRate()}};
+loadRates();setInterval(()=>{if(!document.hidden)loadRates()},60000);
+// ===== Lead gate: data goes to the owner's Google Form -> Google Sheets =====
+const FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfMpYcb65YgCINOM0KdzB7rNadwe1Wc51HSjJuRfHJUgUyGMQ/formResponse";
+const F_NAME="entry.1795627919",F_PHONE="entry.362416921",F_BAL="entry.421818201",F_OK="entry.86088853";
+const BALS=["أقل من 1000$","من 1000$ إلى 5000$","من 5000$ إلى 10000$","أكثر من 10000$"];   // must match the form's options exactly
+const BAL_EN=["Under $1,000","$1,000 – $5,000","$5,000 – $10,000","Over $10,000"];
+const CCS=[["966","السعودية","Saudi Arabia"],["971","الإمارات","UAE"],["965","الكويت","Kuwait"],["974","قطر","Qatar"],["973","البحرين","Bahrain"],["968","عُمان","Oman"],
+ ["962","الأردن","Jordan"],["964","العراق","Iraq"],["970","فلسطين","Palestine"],["961","لبنان","Lebanon"],["963","سوريا","Syria"],["20","مصر","Egypt"],
+ ["212","المغرب","Morocco"],["213","الجزائر","Algeria"],["216","تونس","Tunisia"],["218","ليبيا","Libya"],["967","اليمن","Yemen"],["249","السودان","Sudan"]];
+let G=Object.assign({bal:-1,cc:""},{});
+function leadDone(){const x=store.get("fpLead");return !!(x&&x.ok)}
+function sendLead(d){
+  const b=new URLSearchParams();b.append(F_NAME,d.name);b.append(F_PHONE,d.phone);b.append(F_BAL,d.bal);b.append(F_OK,"أوافق");
+  return fetch(FORM_URL,{method:"POST",mode:"no-cors",body:b});
+}
+function renderGate(){
+  const t=L[S.lang];
+  $("gLang").textContent=S.lang==="ar"?"EN":"عربي";
+  $("gCc").innerHTML=`<option value="">${t.gPick}</option>`+CCS.map(c=>`<option value="${c[0]}" ${G.cc===c[0]?"selected":""}>${S.lang==="ar"?c[1]:c[2]} (\u200E+${c[0]})</option>`).join("")+`<option value="other" ${G.cc==="other"?"selected":""}>${t.gOther}</option>`;
+  $("gOther").classList.toggle("hide",G.cc!=="other");
+  $("gBal").innerHTML=BALS.map((b,i)=>`<button type="button" data-i="${i}" class="${G.bal===i?"on":""}">${S.lang==="ar"?b:BAL_EN[i]}</button>`).join("");
+}
+function showGate(on){$("gate").classList.toggle("hide",!on);document.body.classList.toggle("locked",on);if(on)renderGate()}
+$("gBal").onclick=e=>{const b=e.target.closest("button");if(!b)return;G.bal=+b.dataset.i;renderGate()};
+$("gCc").onchange=e=>{G.cc=e.target.value;$("gOther").classList.toggle("hide",G.cc!=="other")};
+$("gLang").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";render()};
+$("gForm").onsubmit=async e=>{
+  e.preventDefault();const t=L[S.lang],err=m=>{$("gErr").textContent=m};
+  const name=$("gName").value.trim().replace(/\s+/g," ");
+  if(name.length<2)return err(t.eName);
+  let cc=G.cc==="other"?$("gOther").value.replace(/\D/g,""):G.cc;
+  if(!cc)return err(t.eCc);
+  let n=$("gNum").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
+  if(n.startsWith("00"+cc))n=n.slice(2+cc.length);else if(n.startsWith(cc)&&n.length>9)n=n.slice(cc.length);
+  n=n.replace(/^0+/,"");
+  const full=cc+n;
+  if(n.length<6||n.length>12||full.length<8||full.length>15)return err(t.ePhone);
+  if(G.bal<0)return err(t.eBal);
+  if(!$("gOk").checked)return err(t.eOk);
+  err("");$("gGo").disabled=true;$("gGo").textContent=t.gSending;
+  const lead={name,phone:"+"+full,bal:BALS[G.bal]};
+  try{await sendLead(lead);store.set("fpLead",{ok:1,at:Date.now()})}
+  catch(x){store.set("fpLead",{ok:1,at:Date.now(),pending:lead})}   // offline: unlock now, resend on next visit
+  $("gGo").disabled=false;$("gGo").textContent=t.gBtn;showGate(false);
+};
+{const x=store.get("fpLead");if(x&&x.pending)sendLead(x.pending).then(()=>store.set("fpLead",{ok:1,at:x.at})).catch(()=>{})}
 $("lang").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";render()};
 $("reset").onclick=()=>{["price","lot","equity","rate","close"].forEach(k=>$(k).value="");compute()};
 document.querySelectorAll("input").forEach(i=>i.addEventListener("input",compute));
 ["price","lot","equity","contract","rate","close"].forEach(k=>{if(S.v[k])$(k).value=S.v[k]});
 render();
+showGate(!leadDone());
 try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);document.querySelector('link[rel="apple-touch-icon"]').href=c.toDataURL("image/png")}catch(e){}};im.src="icon.svg"}catch(e){}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
