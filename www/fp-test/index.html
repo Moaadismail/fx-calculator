@@ -84,6 +84,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .it:hover,.it:focus-visible{background:var(--bg2)}
 .it.on{background:var(--green);color:#141a05}.it.on span{color:#141a05}
 .f small{font-size:11px;color:var(--muted);margin-top:5px}
+#rateHint{color:var(--green);cursor:pointer}
 .hide{display:none!important}
 /* results */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
@@ -151,7 +152,7 @@ body.locked{overflow:hidden}
       <div class="f"><label data-t="lot"></label><input id="lot" inputmode="decimal" placeholder="0.10"></div>
       <div class="f"><label data-t="equity"></label><input id="equity" inputmode="decimal" placeholder="1000"></div>
       <div class="f"><label data-t="contract"></label><input id="contract" inputmode="decimal"><small id="contractHint"></small></div>
-      <div class="f" id="rateBox"><label id="rateLabel"></label><input id="rate" inputmode="decimal"></div>
+      <div class="f" id="rateBox"><label id="rateLabel"></label><input id="rate" inputmode="decimal"><small id="rateHint"></small></div>
       <div class="f"><label data-t="close"></label><input id="close" inputmode="decimal" placeholder="—"></div>
       <div class="f" id="levBox"><label data-t="leverage"></label><select id="lev"></select></div>
       <div class="f"><label data-t="stopout"></label><select id="so"></select></div>
@@ -243,6 +244,7 @@ const L={
   plTitle:"الربح / الخسارة عند سعر الإغلاق",buy:"شراء",sell:"بيع",side:"نوع الصفقة",sideBuy:"شراء (Buy)",sideSell:"بيع (Sell)",
   liq:"سعر التصفية",liqBuyD:"صفقة الشراء تُغلق إذا نزل السعر لهنا",liqSellD:"صفقة البيع تُغلق إذا طلع السعر لهنا",plBuy:"ربح / خسارة صفقة الشراء",plSell:"ربح / خسارة صفقة البيع",reset:"مسح الحقول",
   note:"النتائج تقديرية وقد تختلف حسب شروط الحساب. التداول بالرافعة المالية ينطوي على مخاطر عالية.",
+  rAuto:x=>"سعر تلقائي · آخر تحديث "+x,rLoading:"جاري جلب السعر…",rFail:"تعذّر جلب السعر، أدخله يدوياً",rManual:"سعر يدوي · اضغط هنا للرجوع للتلقائي",
   gTitle:"افتح الحاسبة مجاناً",gSub:"سجّل مرة وحدة وبتنفتح لك الحاسبة فوراً: الهامش، قيمة النقطة، وسعر التصفية.",
   gName:"الاسم الكامل",gPhone:"رقم الهاتف",gBal:"كم رصيد حساب التداول تبعك؟",gPick:"اختر الدولة",gOther:"دولة أخرى",
   gConsent:"أوافق على أن تتواصل معي ForexPips عبر الهاتف أو واتساب بخصوص الحاسبة وخدمات التداول، وأقرّ أن عمري 18 سنة أو أكثر. بتقدر تطلب حذف بياناتك بأي وقت برسالة على إنستاجرام @forexpips330.",
@@ -264,6 +266,7 @@ const L={
   plTitle:"Profit / loss at closing price",buy:"Buy",sell:"Sell",side:"Trade direction",sideBuy:"Buy",sideSell:"Sell",
   liq:"Liquidation price",liqBuyD:"Your buy closes if price falls to this",liqSellD:"Your sell closes if price rises to this",plBuy:"Buy profit / loss",plSell:"Sell profit / loss",reset:"Clear fields",
   note:"Results are estimates and may differ by account terms. Leveraged trading carries a high level of risk.",
+  rAuto:x=>"Live rate · updated "+x,rLoading:"Fetching rate…",rFail:"Could not fetch the rate, enter it manually",rManual:"Manual rate · tap to use the live rate",
   gTitle:"Unlock the calculator for free",gSub:"Sign up once and the calculator opens right away: margin, pip value and liquidation price.",
   gName:"Full name",gPhone:"Phone number",gBal:"What is your trading account balance?",gPick:"Country",gOther:"Other country",
   gConsent:"I agree that ForexPips may contact me by phone or WhatsApp about the calculator and trading services, and I confirm I am 18 or older. You can ask us to delete your data at any time by messaging @forexpips330 on Instagram.",
@@ -299,7 +302,7 @@ function render(){
   const c=$("contract");c.disabled=!!ins.fixedCs;
   if(ins.fixedCs||!c.value)c.value=ins.cs;
   $("contractHint").textContent=ins.fixedCs?t.fixed:t.editable;
-  compute();
+  if(typeof applyRate==="function")applyRate();else compute();
 }
 function compute(){
   const t=L[S.lang],ins=ALL[S.sym];
@@ -325,7 +328,7 @@ function compute(){
    ${hasClose?`<p class="label" style="margin-top:14px">${t.plTitle}</p>
      <div class="big pl1"><span>${isBuy?t.plBuy:t.plSell}</span><strong class="${pl>=0?"pos":"neg"}">${money(pl)}</strong></div>`:""}`;
 }
-function pick(sym){if(sym!==S.sym){S.sym=sym;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
+function pick(sym){if(sym!==S.sym){S.sym=sym;rateAuto=true;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
 let openGrp=null;
 function renderPanel(){const t=L[S.lang];
   $("panel").innerHTML=CATS.map(c=>`<div class="grp ${openGrp===c.id?"open":""}" data-c="${c.id}">
@@ -343,6 +346,35 @@ $("lev").onchange=e=>{S.lev=+e.target.value;compute()};
 $("so").onchange=e=>{S.so=+e.target.value;compute()};
 $("side").onchange=e=>{S.side=e.target.value==="sell"?"sell":"buy";$("side").className=S.side;compute()};
 
+
+// ===== Live conversion rates (quote currency -> USD), no user input needed =====
+let RATES=store.get("fpRates")||null, rateAuto=true, rateState="loading";
+const SRC=[
+  ["https://api.coinbase.com/v2/exchange-rates?currency=USD",j=>j&&j.data&&j.data.rates],
+  ["https://open.er-api.com/v6/latest/USD",j=>j&&j.rates]];
+async function loadRates(){
+  for(const[u,pick]of SRC){
+    try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;const R=pick(await r.json());
+      if(R&&+R.EUR>0&&+R.GBP>0&&+R.JPY>0){const o={};["EUR","GBP","JPY","CHF","CAD","AUD","NZD"].forEach(k=>o[k]=+R[k]);
+        RATES={r:o,at:Date.now()};store.set("fpRates",RATES);rateState="ok";applyRate();return}}catch(e){}
+  }
+  rateState=RATES?"ok":"fail";applyRate();
+}
+function liveRate(sym){if(!RATES||!sym)return NaN;const[a,b]=sym.split("/"),R=RATES.r;
+  if(b==="USD")return R[a]>0?1/R[a]:NaN; if(a==="USD")return R[b]>0?R[b]:NaN; return NaN}
+function applyRate(){
+  const t=L[S.lang],ins=ALL[S.sym],need=ins.conv==="mul"||ins.conv==="div",h=$("rateHint");
+  if(!need){h.textContent="";return}
+  if(rateAuto){const v=liveRate(ins.rateSym);
+    if(isFinite(v)){$("rate").value=v.toFixed(ins.rateSym.endsWith("JPY")?3:5);
+      h.textContent=t.rAuto(new Date(RATES.at).toLocaleTimeString(S.lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"}))}
+    else h.textContent=rateState==="fail"?t.rFail:t.rLoading;
+  }else h.textContent=t.rManual;
+  compute();
+}
+$("rate").addEventListener("input",()=>{rateAuto=false;$("rateHint").textContent=L[S.lang].rManual});
+$("rateHint").onclick=()=>{if(!rateAuto){rateAuto=true;applyRate()}};
+loadRates();setInterval(()=>{if(!document.hidden)loadRates()},60000);
 // ===== Lead gate: data goes to the owner's Google Form -> Google Sheets =====
 const FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSfMpYcb65YgCINOM0KdzB7rNadwe1Wc51HSjJuRfHJUgUyGMQ/formResponse";
 const F_NAME="entry.1795627919",F_PHONE="entry.362416921",F_BAL="entry.421818201",F_OK="entry.86088853";
