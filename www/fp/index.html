@@ -96,9 +96,11 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .rows .row:first-child{border-top:0}
 .row .k{font-size:13.5px}.row .k i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
 .row .v{font-size:16px;font-weight:700;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+.f select#side.buy{border-color:#3ecf8e;color:#3ecf8e}.f select#side.sell{border-color:var(--red);color:var(--red)}
+.f select#side{font-weight:800}
 .pos{color:var(--green)!important}.neg{color:var(--red)!important}.liq{color:var(--pink)}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.pl .big,.pl .big strong{text-align:center!important}
+.pl .big,.pl .big strong,.pl1,.pl1 strong{text-align:center!important}
 .empty{color:var(--muted);text-align:center;font-size:13.5px;padding:18px 6px}
 .btn{width:100%;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:14px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
 footer{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;line-height:1.7}
@@ -122,6 +124,7 @@ footer{text-align:center;font-size:11px;color:var(--muted);margin-top:16px;line-
         <button class="dd" id="dd" type="button" aria-expanded="false"><strong id="pSym"></strong><small id="pDesc"></small><span class="tag" id="pCat"></span><span class="chev"></span></button>
         <div class="panel hide" id="panel"></div>
       </div>
+      <div class="f full"><label data-t="side"></label><select id="side"></select></div>
       <div class="f"><label data-t="price"></label><input id="price" inputmode="decimal" placeholder="1.08500"></div>
       <div class="f"><label data-t="lot"></label><input id="lot" inputmode="decimal" placeholder="0.10"></div>
       <div class="f"><label data-t="equity"></label><input id="equity" inputmode="decimal" placeholder="1000"></div>
@@ -194,7 +197,8 @@ const L={
   sellLiq:"سعر تصفية البيع",sellLiqD:"صفقة بيع تُغلق إذا وصل السعر لهنا",
   soLevel:"مستوى Stop Out",soLevelD:"المبلغ الذي يغلق عنده الوسيط صفقاتك",
   eqSO:"الرصيد المتاح قبل الإغلاق",eqSOD:"الرصيد ناقص مستوى Stop Out",
-  plTitle:"الربح / الخسارة عند سعر الإغلاق",buy:"شراء",sell:"بيع",reset:"مسح الحقول",
+  plTitle:"الربح / الخسارة عند سعر الإغلاق",buy:"شراء",sell:"بيع",side:"نوع الصفقة",sideBuy:"شراء (Buy)",sideSell:"بيع (Sell)",
+  liq:"سعر التصفية",liqBuyD:"صفقة الشراء تُغلق إذا نزل السعر لهنا",liqSellD:"صفقة البيع تُغلق إذا طلع السعر لهنا",plBuy:"ربح / خسارة صفقة الشراء",plSell:"ربح / خسارة صفقة البيع",reset:"مسح الحقول",
   note:"النتائج تقديرية وقد تختلف حسب شروط الحساب. التداول بالرافعة المالية ينطوي على مخاطر عالية."},
  en:{subtitle:"<b>ForexPips</b> calculator: margin, pip value and liquidation price",
   ctaT:"Follow us on Instagram",ctaD:"@forexpips330 · daily trading news and lessons",instrument:"Symbol",asset:"Instrument",
@@ -209,13 +213,15 @@ const L={
   sellLiq:"Sell liquidation price",sellLiqD:"A sell closes if price reaches this",
   soLevel:"Stop out level",soLevelD:"Equity level where positions are closed",
   eqSO:"Equity before stop out",eqSOD:"Equity minus the stop-out level",
-  plTitle:"Profit / loss at closing price",buy:"Buy",sell:"Sell",reset:"Clear fields",
+  plTitle:"Profit / loss at closing price",buy:"Buy",sell:"Sell",side:"Trade direction",sideBuy:"Buy",sideSell:"Sell",
+  liq:"Liquidation price",liqBuyD:"Your buy closes if price falls to this",liqSellD:"Your sell closes if price rises to this",plBuy:"Buy profit / loss",plSell:"Sell profit / loss",reset:"Clear fields",
   note:"Results are estimates and may differ by account terms. Leveraged trading carries a high level of risk."}
 };
 const LEVS=[100,200,300,400,500,1000,2000,3000],SOS=[0,10,20,30,40,50];
 const $=id=>document.getElementById(id);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let S=Object.assign({lang:"ar",sym:"EUR/USD",lev:500,so:50,open:null,v:{}},store.get("fpcalc")||{});
+let S=Object.assign({lang:"ar",sym:"EUR/USD",side:"buy",lev:500,so:50,open:null,v:{}},store.get("fpcalc")||{});
+if(S.side!=="buy"&&S.side!=="sell")S.side="buy";
 if(!ALL[S.sym])S.sym="EUR/USD";
 const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,".").replace(/[^\d.\-]/g,""));return isFinite(n)?n:NaN};
 const money=v=>!isFinite(v)?"—":(v<0?"-$":"$")+Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -230,6 +236,8 @@ function render(){
   $("pSym").textContent=ins.sym;$("pDesc").textContent=ins.name?ins.name[S.lang]:"";$("pCat").textContent=t.cats[ins.cat];
   renderPanel();
   $("lev").innerHTML=LEVS.map(l=>`<option value="${l}" ${l===S.lev?"selected":""}>1:${l}</option>`).join("");
+  $("side").innerHTML=`<option value="buy" ${S.side==="buy"?"selected":""}>${t.sideBuy}</option><option value="sell" ${S.side==="sell"?"selected":""}>${t.sideSell}</option>`;
+  $("side").className=S.side;
   $("so").innerHTML=SOS.map(l=>`<option value="${l}" ${l===S.so?"selected":""}>${l}%</option>`).join("");
   const needRate=ins.conv==="mul"||ins.conv==="div";
   $("rateBox").classList.toggle("hide",!needRate);
@@ -248,7 +256,7 @@ function compute(){
   const needRate=ins.conv==="mul"||ins.conv==="div";
   if(!(v.price>0&&v.lot>0&&v.equity>0&&v.cs>0)||(needRate&&!(v.rate>0))){$("out").innerHTML=`<div class="empty">${t.empty}</div>`;return}
   const cl=num(S.v.close),hasClose=cl>0;v.close=hasClose?cl:v.price;
-  const r=calc(ins,v);
+  const r=calc(ins,v),isBuy=S.side!=="sell",pl=isBuy?r.buy:r.sell;
   const row=(k,val,cls="")=>`<div class="row"><div class="k">${t[k]}<i>${t[k+"D"]}</i></div><div class="v ${cls}">${val}</div></div>`;
   $("out").innerHTML=`
    <div class="hero">
@@ -257,14 +265,12 @@ function compute(){
    </div>
    <div class="rows">
      ${row("pips",isFinite(r.pips)?r.pips.toLocaleString("en-US",{maximumFractionDigits:1}):"—",r.pips<0?"neg":"")}
-     ${row("buyLiq",pr(r.buyLiq,r.pip),"liq")}
-     ${row("sellLiq",pr(r.sellLiq,r.pip),"liq")}
+     <div class="row"><div class="k">${t.liq}<i>${isBuy?t.liqBuyD:t.liqSellD}</i></div><div class="v liq">${pr(isBuy?r.buyLiq:r.sellLiq,r.pip)}</div></div>
      ${row("soLevel",money(r.soLevel))}
      ${row("eqSO",money(r.eqSO),r.eqSO<0?"neg":"")}
    </div>
-   ${hasClose?`<p class="label" style="margin-top:14px">${t.plTitle}</p><div class="pl">
-     <div class="big"><span>${t.buy}</span><strong class="${r.buy>=0?"pos":"neg"}">${money(r.buy)}</strong></div>
-     <div class="big"><span>${t.sell}</span><strong class="${r.sell>=0?"pos":"neg"}">${money(r.sell)}</strong></div></div>`:""}`;
+   ${hasClose?`<p class="label" style="margin-top:14px">${t.plTitle}</p>
+     <div class="big pl1"><span>${isBuy?t.plBuy:t.plSell}</span><strong class="${pl>=0?"pos":"neg"}">${money(pl)}</strong></div>`:""}`;
 }
 function pick(sym){if(sym!==S.sym){S.sym=sym;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
 let openGrp=null;
@@ -282,6 +288,7 @@ document.addEventListener("click",closePanel);
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel()});
 $("lev").onchange=e=>{S.lev=+e.target.value;compute()};
 $("so").onchange=e=>{S.so=+e.target.value;compute()};
+$("side").onchange=e=>{S.side=e.target.value==="sell"?"sell":"buy";$("side").className=S.side;compute()};
 $("lang").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";render()};
 $("reset").onclick=()=>{["price","lot","equity","rate","close"].forEach(k=>$(k).value="");compute()};
 document.querySelectorAll("input").forEach(i=>i.addEventListener("input",compute));
