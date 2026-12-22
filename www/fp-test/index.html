@@ -84,7 +84,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
 .it:hover,.it:focus-visible{background:var(--bg2)}
 .it.on{background:var(--green);color:#141a05}.it.on span{color:#141a05}
 .f small{font-size:11px;color:var(--muted);margin-top:5px}
-#rateHint{color:var(--green);cursor:pointer}
+#rateHint,#priceHint{color:var(--green);cursor:pointer}
 .hide{display:none!important}
 /* results */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
@@ -153,7 +153,7 @@ body.locked{overflow:hidden}
         <div class="panel hide" id="panel"></div>
       </div>
       <div class="f full"><label data-t="side"></label><select id="side"></select></div>
-      <div class="f"><label data-t="price"></label><input id="price" inputmode="decimal" placeholder="1.08500"></div>
+      <div class="f"><label data-t="price"></label><input id="price" inputmode="decimal" placeholder="1.08500"><small id="priceHint"></small></div>
       <div class="f"><label data-t="lot"></label><input id="lot" inputmode="decimal" placeholder="0.10"></div>
       <div class="f"><label data-t="equity"></label><input id="equity" inputmode="decimal" placeholder="1000"></div>
       <div class="f"><label data-t="contract"></label><input id="contract" inputmode="decimal"><small id="contractHint"></small></div>
@@ -240,7 +240,7 @@ const L={
   price:"سعر الدخول",lot:"حجم العقد (لوت)",equity:"رصيد الحساب $",contract:"حجم العقد القياسي",
   close:"سعر الإغلاق / الحالي",leverage:"الرافعة المالية",stopout:"مستوى Stop Out",
   rateOf:s=>"سعر "+s,fixed:"ثابت لهذه الأداة",editable:"راجع حجم العقد عند الوسيط",
-  empty:"أدخل سعر الدخول وحجم العقد ورصيد الحساب لتظهر النتائج",
+  empty:"اكتب سعر الدخول لتظهر النتائج 👆",
   margin:"الهامش المطلوب",pipValue:"قيمة النقطة",
   pips:"النقاط المتاحة",pipsD:"عدد النقاط قبل الوصول لمستوى الإغلاق",
   buyLiq:"سعر تصفية الشراء",buyLiqD:"صفقة شراء تُغلق إذا وصل السعر لهنا",
@@ -250,7 +250,8 @@ const L={
   plTitle:"الربح / الخسارة عند سعر الإغلاق",buy:"شراء",sell:"بيع",side:"نوع الصفقة",sideBuy:"شراء (Buy)",sideSell:"بيع (Sell)",
   liq:"سعر التصفية",liqBuyD:"صفقة الشراء تُغلق إذا نزل السعر لهنا",liqSellD:"صفقة البيع تُغلق إذا طلع السعر لهنا",plBuy:"ربح / خسارة صفقة الشراء",plSell:"ربح / خسارة صفقة البيع",reset:"مسح الحقول",
   note:"النتائج تقديرية وقد تختلف حسب شروط الحساب. التداول بالرافعة المالية ينطوي على مخاطر عالية.",
-  rAuto:x=>"سعر تلقائي · آخر تحديث "+x,rLoading:"جاري جلب السعر…",rFail:"تعذّر جلب السعر، أدخله يدوياً",rManual:"سعر يدوي · اضغط هنا للرجوع للتلقائي",
+  rAuto:x=>"سعر تلقائي · آخر تحديث "+x,pAuto:"سعر السوق الآن تقريباً · عدّله حسب سعر دخولك",pType:"اكتب السعر الحالي",pManual:"اضغط هنا لسعر السوق الحالي",
+  rLoading:"جاري جلب السعر…",rFail:"تعذّر جلب السعر، أدخله يدوياً",rManual:"سعر يدوي · اضغط هنا للرجوع للتلقائي",
   gTitle:"شوف سعر التصفية مجاناً",gSub:"سجّل مرة وحدة وبتنفتح لك كل نتائج الحاسبة: سعر التصفية، مستوى Stop Out، والربح والخسارة.",
   unlock:"🔓 سجّل مجاناً لتشوف <b>سعر التصفية</b> و<b>الربح والخسارة</b>",
   gName:"الاسم الكامل",gPhone:"رقم الهاتف",gBal:"كم رصيد حساب التداول تبعك؟",gPick:"اختر الدولة",gOther:"دولة أخرى",
@@ -263,7 +264,7 @@ const L={
   price:"Entry price",lot:"Lot size",equity:"Equity $",contract:"Contract size",
   close:"Closing / current price",leverage:"Leverage",stopout:"Stop out level",
   rateOf:s=>s+" price",fixed:"Fixed for this instrument",editable:"Check the contract size with your broker",
-  empty:"Enter entry price, lot size and equity to see results",
+  empty:"Type the entry price to see results 👆",
   margin:"Required margin",pipValue:"Pip value",
   pips:"Pips available",pipsD:"Pips before reaching stop out",
   buyLiq:"Buy liquidation price",buyLiqD:"A buy closes if price reaches this",
@@ -273,7 +274,8 @@ const L={
   plTitle:"Profit / loss at closing price",buy:"Buy",sell:"Sell",side:"Trade direction",sideBuy:"Buy",sideSell:"Sell",
   liq:"Liquidation price",liqBuyD:"Your buy closes if price falls to this",liqSellD:"Your sell closes if price rises to this",plBuy:"Buy profit / loss",plSell:"Sell profit / loss",reset:"Clear fields",
   note:"Results are estimates and may differ by account terms. Leveraged trading carries a high level of risk.",
-  rAuto:x=>"Live rate · updated "+x,rLoading:"Fetching rate…",rFail:"Could not fetch the rate, enter it manually",rManual:"Manual rate · tap to use the live rate",
+  rAuto:x=>"Live rate · updated "+x,pAuto:"Approximate market price now · edit to your entry",pType:"Type the current price",pManual:"Tap to use the current market price",
+  rLoading:"Fetching rate…",rFail:"Could not fetch the rate, enter it manually",rManual:"Manual rate · tap to use the live rate",
   gTitle:"See your liquidation price for free",gSub:"Sign up once to unlock every result: liquidation price, stop-out level and profit / loss.",
   unlock:"🔓 Sign up free to see your <b>liquidation price</b> and <b>profit / loss</b>",
   gName:"Full name",gPhone:"Phone number",gBal:"What is your trading account balance?",gPick:"Country",gOther:"Other country",
@@ -315,6 +317,7 @@ function render(){
 function compute(){
   const t=L[S.lang],ins=ALL[S.sym];
   ["price","lot","equity","contract","rate","close"].forEach(k=>S.v[k]=$(k).value);
+  S.pa=typeof priceAuto==="undefined"?true:priceAuto;
   store.set("fpcalc",S);
   const v={price:num(S.v.price),lot:num(S.v.lot),equity:num(S.v.equity),cs:num(S.v.contract),rate:num(S.v.rate),lev:S.lev,so:S.so};
   const needRate=ins.conv==="mul"||ins.conv==="div";
@@ -339,7 +342,7 @@ function compute(){
      <div class="big pl1"><span>${isBuy?t.plBuy:t.plSell}</span><strong class="${open?(pl>=0?"pos":"neg"):"lockv"}">${open?money(pl):L8}</strong></div>`:""}`;
   const ub=$("unlockBtn");if(ub)ub.onclick=()=>showGate(true);
 }
-function pick(sym){if(sym!==S.sym){S.sym=sym;rateAuto=true;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
+function pick(sym){if(sym!==S.sym){S.sym=sym;rateAuto=true;priceAuto=true;["price","close","rate","contract"].forEach(k=>$(k).value="")}render()}
 let openGrp=null;
 function renderPanel(){const t=L[S.lang];
   $("panel").innerHTML=CATS.map(c=>`<div class="grp ${openGrp===c.id?"open":""}" data-c="${c.id}">
@@ -375,7 +378,8 @@ function liveRate(sym){if(!RATES||!sym)return NaN;const[a,b]=sym.split("/"),R=RA
   if(b==="USD")return R[a]>0?1/R[a]:NaN; if(a==="USD")return R[b]>0?R[b]:NaN; return NaN}
 function applyRate(){
   const t=L[S.lang],ins=ALL[S.sym],need=ins.conv==="mul"||ins.conv==="div",h=$("rateHint");
-  if(!need){h.textContent="";return}
+  applyPrice();
+  if(!need){h.textContent="";compute();return}
   if(rateAuto){const v=liveRate(ins.rateSym);
     if(isFinite(v)){$("rate").value=v.toFixed(ins.rateSym.endsWith("JPY")?3:5);
       h.textContent=t.rAuto(new Date(RATES.at).toLocaleTimeString(S.lang==="ar"?"ar":"en",{hour:"2-digit",minute:"2-digit"}))}
@@ -384,6 +388,19 @@ function applyRate(){
   compute();
 }
 $("rate").addEventListener("input",()=>{rateAuto=false;$("rateHint").textContent=L[S.lang].rManual});
+// ===== Live entry price for forex pairs; clear example hint for everything else =====
+let priceAuto=!S.v.price||S.pa!==false;
+function livePrice(sym){if(!RATES||!/^[A-Z]{3}\/[A-Z]{3}$/.test(sym))return NaN;const R=Object.assign({USD:1},RATES.r),[a,b]=sym.split("/");
+  return R[a]>0&&R[b]>0?R[b]/R[a]:NaN}
+function applyPrice(){
+  const t=L[S.lang],h=$("priceHint"),isFx=FX.includes(S.sym),v=livePrice(S.sym);
+  if(isFx){$("price").placeholder=S.sym.endsWith("JPY")?"150.000":"1.08500";
+    if(priceAuto&&isFinite(v)){$("price").value=v.toFixed(S.sym.endsWith("JPY")?3:5);h.textContent=t.pAuto}
+    else h.textContent=priceAuto?"":t.pManual;
+  }else{$("price").placeholder=t.pType;h.textContent=""}
+}
+$("price").addEventListener("input",()=>{priceAuto=false;applyPrice()});
+$("priceHint").onclick=()=>{if(FX.includes(S.sym)&&!priceAuto){priceAuto=true;applyPrice();compute()}};
 $("rateHint").onclick=()=>{if(!rateAuto){rateAuto=true;applyRate()}};
 loadRates();setInterval(()=>{if(!document.hidden)loadRates()},60000);
 // ===== Lead gate: data goes to the owner's Google Form -> Google Sheets =====
@@ -437,6 +454,7 @@ $("lang").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";render()};
 $("reset").onclick=()=>{["price","lot","equity","rate","close"].forEach(k=>$(k).value="");compute()};
 document.querySelectorAll("input").forEach(i=>i.addEventListener("input",compute));
 ["price","lot","equity","contract","rate","close"].forEach(k=>{if(S.v[k])$(k).value=S.v[k]});
+if(!S.v.lot)$("lot").value="0.10";if(!S.v.equity)$("equity").value="1000";
 render();
 try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=180;c.getContext("2d").drawImage(im,0,0,180,180);document.querySelector('link[rel="apple-touch-icon"]').href=c.toDataURL("image/png")}catch(e){}};im.src="icon.svg"}catch(e){}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
